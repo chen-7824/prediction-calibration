@@ -1,0 +1,7 @@
+event_id,market_id,yes_token_id,reveal_ts,label_known_ts,quote_ts,p_raw,y,reveal_source,label_source,quote_source
+A,101,1001,2026-06-20T12:00:00Z,2026-06-21T12:00:00Z,2026-06-13T12:00:00Z,0.4,0,practice,practice,practice
+B,102,1002,2026-06-25T12:00:00Z,2026-06-26T12:00:00Z,2026-06-18T12:00:00Z,0.6,1,practice,practice,practice
+C,103,1003,2026-07-04T12:00:00Z,2026-07-05T12:00:00Z,2026-06-27T12:00:00Z,0.5,1,practice,practice,practice
+D,104,1004,2026-07-10T12:00:00Z,2026-07-11T12:00:00Z,2026-07-03T12:00:00Z,0.8,1,practice,practice,practice
+E,105,1005,2026-07-15T12:00:00Z,2026-07-16T12:00:00Z,2026-07-08T12:00:00Z,0.3,0,practice,practice,practice
+F,106,1006,2026-07-20T12:00:00Z,2026-07-21T12:00:00Z,2026-07-13T12:00:00Z,0.6,1,practice,practice,practice
