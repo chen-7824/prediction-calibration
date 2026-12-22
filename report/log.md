@@ -40,3 +40,16 @@ Log Loss = -[ln(0.8) + ln(1-0.3) + ln(0.6)] / 3
 
 手动计算结果与 analyze.py 输出结果一致，
 两项评分指标均通过本次练习数据验证。
+
+
+## Snapshot Integrity and Git Line Ending Correction
+
+- Issue: Git automatically converted the frozen snapshot
+  from CRLF to LF, resulting in a SHA256 mismatch.
+- Cause: Automatic line-ending normalization during Git staging.
+- Correction: Added a file-specific rule in .gitattributes
+  to preserve the original bytes of data/snapshot.csv.
+- Verification: The SHA256 of the newly cloned snapshot
+  matches the original frozen SHA256.
+- Data impact: No changes to observations, labels, prices,
+  research rules or statistical results.
