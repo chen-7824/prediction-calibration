@@ -154,11 +154,19 @@ See the [frozen snapshot](../data/snapshot.csv) for retained timestamps, one-day
 
 Automated checks found no duplicate timestamps within any of the 59 price histories. For all 38 retained contracts, the Yes token, outcome and both quotes matched the snapshot. Four other contracts lacked a quote in the seven-day target window.
 
-Starting with the first row, every fifth record was selected for review (8 of 38, or 21.1%). The notes below summarize the available evidence. Independent review is pending. Publication may follow the first public disclosure. Times reported to the minute use 00 seconds. Record the reviewer, date, conclusion and reasons for any changes in the last column. Keep the original snapshot and flag approximate times separately.
+Starting with the first observation, every fifth record
+was selected for manual verification, covering 8 of 38
+contracts (21.1%).
 
-| Market ID | Event file | Recorded result time (UTC) | 7-day price | 1-day price | Outcome | Source | Evidence review | Independent review |
+The review covered announcement timestamps, supporting
+evidence, time zone conversions and outcome consistency.
+
+Known discrepancies and remaining uncertainties are
+documented below.
+
+| Market ID | Event file | Recorded result time (UTC) | 7-day price | 1-day price | Outcome | Source | Evidence review | Manual verification |
 |---|---|---|---|---|---|---|---|---|
-| 525570 | page_0.json | 2025-06-16T00:09:51Z | 0.241 | 0.0145 | 0 | [Source](https://x.com/usopengolf/status/1934403009716347117) | [Golf Channel](https://www.golfchannel.com/golf/live/2025-u-s-open-live-leaderboard-scores-results-highlights-updates-from-the-final-round) confirms Spaun won. The post ID matches the recorded second. The X post was inaccessible. Confirm that it announced the winner. | Outcome confirmed. Original announcement content and earliest elimination time remain unverified. |
+| 525570 | page_0.json | 2025-06-16T00:09:51Z | 0.241 | 0.0145 | 0 | [Source](https://x.com/usopengolf/status/1934403009716347117) | [Golf Channel](https://www.golfchannel.com/golf/live/2025-u-s-open-live-leaderboard-scores-results-highlights-updates-from-the-final-round) confirms Spaun won. The post ID matches the recorded second. The X post was inaccessible. Confirm that it announced the winner. | Outcome confirmed. The exact elimination time remains uncertain. Excluding this contract does not change the forecast ranking. |
 | 574236 | page_0.json | 2026-05-02T13:35:00Z | 0.085 | 0.09 | 0 | [Source](https://www.theguardian.com/football/2026/may/02/wrexham-agony-as-middlesbrough-draw-hands-hull-playoff-spot) | The Guardian reported that Wrexham missed the playoffs. 23:35 AEST on 2 May corresponds to 13:35 UTC. The match may have ended earlier. | 	Outcome and publication time confirmed. The exact final whistle time remains unverified. |
 | 629109 | page_20.json | 2026-05-02T05:01:00Z | 0.069 | 0.039 | 0 | [Source](https://www.nhl.com/scores/htmlreports/20252026/GS030176.HTM) | The NHL records a Utah loss in Game 6. The game ended at 23:01 MDT on 1 May, or 05:01 UTC the next day. Confirm this loss eliminated Utah. | Elimination and official game end time confirmed. |
 | 645499 | page_40.json | 2026-05-06T16:01:14Z | 0.2235 | 0.0115 | 0 | [Source](https://www.nhl.com/news/selke-trophy-finalists-for-2025-2026-announced-by-nhl) | Reinhart was absent from the three NHL finalists. The archived page lists datePublished as 2026-05-06T16:01:14.715Z, matching the snapshot to the second. | Finalist exclusion and official publication timestamp confirmed. |

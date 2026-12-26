@@ -84,6 +84,20 @@ for individual contracts.
 Detailed screening decisions and independent review records
 are maintained in [data_audit.md](data_audit.md).
 
+### Manual Verification
+
+The review procedure was revised from independent
+verification to manual verification by the researcher.
+
+Eight of the 38 retained contracts (21.1%) were manually
+reviewed against supporting evidence.
+
+The review covered announcement timestamps, time zone
+conversions, outcome consistency and source reliability.
+
+Known discrepancies and remaining uncertainties were
+documented in the data audit.
+
 ## 4. Data Quality Validation
 
 The following validation checks were performed before

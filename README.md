@@ -1,40 +1,49 @@
-# How well do Polymarket prices predict outcomes?
+# How well did Polymarket prices predict outcomes?
 
-A retrospective study of 38 Yes/No contracts. **One-day prices had lower prediction error than seven-day prices on 31 of 38 contracts.** The calibration question is harder to answer. For example, the five contracts priced between 60% and 80% averaged 71.93%, and three resolved Yes (60%).
+Across 38 contracts, the one-day price was closer to the outcome than the seven-day price in **31 cases**. The seven-day price was closer in five cases, and two were tied.
 
-[Full report](report/report.md) · [Research protocol](report/protocol.md) · [Sample flow](report/sample_flow.md) · [Data audit](report/data_audit.md)
+[Full report](report/report.md) · [Research protocol](report/protocol.md) · [Sample selection](report/sample_flow.md) · [Data audit](report/data_audit.md) · [Project log](report/log.md)
 
-## Results
+## Forecast accuracy
 
-All three forecasts cover the same 38 events. Lower scores indicate smaller prediction errors.
+Each forecast was scored against the same 38 outcomes, including 16 Yes results. Lower scores indicate smaller errors.
 
 | Forecast | Brier score | Log loss |
 |---|---:|---:|
-| Seven days before the recorded announcement | 0.086291 | 0.276384 |
-| One day before the recorded announcement | 0.053092 | 0.175384 |
+| Seven-day Yes price | 0.086291 | 0.276384 |
+| One-day Yes price | 0.053092 | 0.175384 |
 | Fixed 50% | 0.250000 | 0.693147 |
 
-The [seven-day calibration table](report/main/calibration.csv) compares the average price in each probability range with the share of Yes outcomes. The diagonal represents perfect agreement. Group sizes range from 2 to 16, so individual outcomes can move the observed rates substantially.
+The one-day Brier score was 0.0332 lower on average. The difference stayed negative in all 38 [leave-one-out comparisons](report/advanced/sensitivity.csv).
 
-![Seven-day market probabilities and observed Yes frequencies](report/main/calibration.svg)
+[Scores](report/main/scores.csv) · [Paired comparison](report/advanced/window_comparison.csv)
 
-[Scores](report/main/scores.csv) · [Bootstrap estimates](report/advanced/bin_bias_bootstrap.csv) · [Paired comparison](report/advanced/window_comparison.csv)
+## Seven-day calibration
 
-## Sample and design
+How often did contracts priced near 70% actually resolve Yes? Five contracts fell in the 60–80% range. Their average price implied a 71.93% probability, and three resolved Yes (60%). A single outcome changes the observed rate in this group by 20 percentage points.
 
-The first six pages of closed events ordered by ID yielded 120 parent events scheduled to end in June 2026 UTC. The June filter applies to the parent event's scheduled end date. Actual announcements can fall outside June.
+![Seven-day calibration. The diagonal shows where average prices equal observed Yes rates.](report/main/calibration.svg)
 
-Screening and selecting one contract per eligible event yielded 59 candidates. After timing, price and evidence checks, 38 met the project's Grade A criteria. The [frozen snapshot](data/snapshot.csv) contains both prices, outcomes and evidence links.
+The five [price groups](report/main/calibration.csv) contain 16, 5, 2, 5 and 10 contracts, respectively. The [bootstrap estimates](report/advanced/bin_bias_bootstrap.csv) describe variation within these small groups. Lower prediction error at one day alone does not establish better calibration.
 
-Each target is measured from the recorded public announcement. The analysis takes the latest available Yes quote at or before the target, allowing up to 48 hours of lookback. It evaluates existing prices directly across all 38 events. No model is fitted and no time split is used.
+## From 2,378 contracts to 38 observations
+
+The first six pages of closed Polymarket events, ordered by ID, contained 120 parent events scheduled to end in June 2026 UTC. The date filter applies to the parent event. An individual result may have been announced outside June.
+
+| Stage | What happens | Output |
+|---|---|---|
+| [Explore the API response](notebooks/01_raw_explore.ipynb) | Inspect five trial events and identify outcome labels and token IDs. | Field definitions and examples in the notebook |
+| [Screen contracts](rebuild_candidates.py) | Keep settled Yes/No markets, apply the [recorded category decisions](report/event_screening.csv), then select the first eligible market ID in string order per parent. | [59 candidates](report/step23_candidates.csv) |
+| [Select the sample](notebooks/02_sample_selection.ipynb) | Apply [21 documented exclusions](report/exclusions.csv) and check contract IDs against the available snapshots. | [38 selected contracts](data/selected_markets.csv) |
+| [Rebuild prices](notebooks/03_price_selection.ipynb) | Read [reviewed timestamps](data/snapshot_working.csv), retrieve both quotes from local histories and compare the rebuilt file with the frozen snapshot. | [38 paired observations](data/snapshot.csv) |
+
+For each contract, the targets are seven days and one day before the recorded public announcement. Each price is the last Yes quote at or before its target, with a maximum lookback of 48 hours. The study evaluates market prices directly, with no model fitting or train/test split.
 
 ## Reproduce the analysis
 
-Use the updated scripts from this revision. Open PowerShell in the repository root on Windows with Python 3.13 installed.
+The frozen CSV contains everything needed to reproduce the scores, chart and statistical comparisons. Run the following commands from the repository root in Windows PowerShell with Python 3.13 installed.
 
 ### 1. Set up the environment
-
-Skip environment creation if the project already has a working Python 3.13 virtual environment.
 
 ```powershell
 py -3.13 -m venv .venv
@@ -47,15 +56,15 @@ py -3.13 -m venv .venv
 (Get-FileHash data/snapshot.csv -Algorithm SHA256).Hash
 ```
 
-Expected SHA-256 for the exact CSV used here
+Expected SHA-256 for the frozen snapshot
 
 ```text
 A4C6A60C2AFD3145AE99C11DDFB5FF4DA11A05DB17B4C333FB35BB6AAD26AC5E
 ```
 
-If the hash differs, check the file revision, encoding and line endings before comparing results. The frozen CSV is sufficient for scoring. Raw API downloads are only needed to reconstruct the quotes.
+If the hash differs, check the file revision, encoding and line endings before comparing results.
 
-### 3. Run the scripts in order
+### 3. Run the analysis
 
 ```powershell
 .\.venv\Scripts\python.exe analyze.py
@@ -63,14 +72,17 @@ If the hash differs, check the file revision, encoding and line endings before c
 .\.venv\Scripts\python.exe compare_windows.py
 ```
 
-| Script | Expected output |
-|---|---|
-| `analyze.py` | Scores, calibration table and SVG chart in `report/main/` |
-| `explore_advanced.py` | Within-group bootstrap estimates in `report/advanced/bin_bias_bootstrap.csv` |
-| `compare_windows.py` | Paired prices in `data/window_demo.csv` and comparison and sensitivity tables in `report/advanced/` |
+- [analyze.py](analyze.py) writes the scores, calibration table and chart to `report/main/`.
+- [explore_advanced.py](explore_advanced.py) resamples observations within each price group 5,000 times.
+- [compare_windows.py](compare_windows.py) creates the [paired dataset](data/window_demo.csv), resamples whole events and repeats the comparison with each event removed in turn. Both bootstrap analyses use seed 2026 and write results to `report/advanced/`.
 
-Check for 38 observations, 16 Yes outcomes and seven-day group counts of 16, 5, 2, 5 and 10 in ascending price order.
+### Rebuilding the sample from raw data
 
-## Scope
+The original API downloads are stored locally under `data/raw/` and excluded from Git. The exploration notebook needs `event_trial.json`. Candidate screening needs the six event pages and the candidate price histories. Rebuilding the paired quotes needs the retained contracts’ historical prices. The sample selection notebook can run from the committed CSV files alone.
 
-This is a small sample from one platform. Selection by event ID and availability of timestamp evidence may affect the results. Lower one-day error does not establish better calibration or a trading advantage.
+## Limitations
+
+The sample covers one platform and a limited set of events. Related outcomes may reflect the same news. A recorded announcement can also follow the first public disclosure.
+
+For market 525570, the winner is known, but the exact time Scottie Scheffler was eliminated remains uncertain. Excluding this contract leaves 37 observations. The one-day Brier score remains lower (0.054521 versus 0.087054 at seven days).
+

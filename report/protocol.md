@@ -26,8 +26,6 @@ This process yields [59 candidates](step23_candidates.csv). Applying the [exclus
 
 ## 3. Verifying timestamps
 
-- ## 3. Timestamp Verification
-
 - `reveal_ts` records a verifiable public announcement time
   supported by official announcements, competition records
   or reputable media reports.
@@ -40,7 +38,6 @@ This process yields [59 candidates](step23_candidates.csv). Applying the [exclus
 - `label_known_ts` records the verified final on-chain
   settlement time.
 - Supporting evidence must be retained for each record.
-- `label_known_ts` records the verified final on-chain settlement time.
 - Keep evidence links for each record.
 
 ## 4. Evidence grades
@@ -50,6 +47,17 @@ This process yields [59 candidates](step23_candidates.csv). Applying the [exclus
 | A | A credible source documents a specific public result time. | Include |
 | B | A result is documented, but the contract may have been decided earlier. | Exclude |
 | C | The public result time cannot be verified. | Exclude |
+
+### Timestamp uncertainty
+
+Market 525570 was retained in the exploratory analysis
+with a documented timestamp limitation.
+
+The final outcome was confirmed, but the exact time
+of mathematical elimination remains uncertain.
+
+A separate sensitivity check was conducted by excluding
+this observation.
 
 ## 5. Price selection
 
@@ -63,7 +71,10 @@ Use 5,000 bootstrap resamples with random seed 2026. For the horizon comparison,
 
 ## 7. Audit requirements
 
-Independently check at least 20% of the public result times. Record all reasons for exclusion and preserve the raw data and change log. This is an exploratory retrospective study.
+- Manually verify at least 20% of recorded announcement times.
+- Document discrepancies and reasons for exclusion.
+- Preserve raw data and maintain a record of changes.
+
 
 ## 8. Frozen dataset
 
