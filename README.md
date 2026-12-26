@@ -1,80 +1,76 @@
-# prediction-calibration
+# How well do Polymarket prices predict outcomes?
 
-How well did Polymarket prices predict outcomes a week ahead? A small study of 51 contracts, with 14 held out for evaluation.
+A retrospective study of 38 Yes/No contracts. **One-day prices had lower prediction error than seven-day prices on 31 of 38 contracts.** The calibration question is harder to answer. For example, the five contracts priced between 60% and 80% averaged 71.93%, and three resolved Yes (60%).
 
-[Full report](report/report.md) · [Sample flow](report/sample_flow.md) · [Audit log](report/data_audit.md) · [Research protocol](report/protocol.md)
-
-## Question
-
-When a Yes contract trades at 70 cents, do similar events resolve Yes about 70% of the time? This project compares quoted probabilities with observed frequencies and measures prediction error against two simple benchmarks.
-
-## Data
-
-The sample starts with the first 120 closed Polymarket events ordered by ID and scheduled to end in June 2026 UTC. The [events API](https://gamma-api.polymarket.com/events) returned 2,378 contracts across those events on 19 December 2026. The date filter applies to scheduled end dates, so actual announcements can fall outside June.
-
-After screening by category, I chose one eligible Yes/No contract per parent event by sorting market IDs as strings and taking the first. Of 59 candidates, four lacked a timely price and four had unresolved timing or contract ambiguities. The [frozen snapshot](data/snapshot.csv) contains the remaining 51 records with links to price, announcement and settlement evidence.
-
-## Method
-
-- **Reference price.** Subtract seven days from the recorded announcement time. Use the latest Yes quote at or before that target, going back at most 48 hours.
-- **Time split.** The cutoff is 15 June 2026 at 00:00 UTC. Training uses outcomes known before the cutoff. Testing uses targets at or after it. Three events crossed the cutoff and were excluded from scoring.
-- **Evaluation.** Compare market prices with a fixed 50% forecast and the training Yes rate (10/34). Measure Brier score and log loss, then compare forecast and observed frequencies in five groups ordered by price.
+[Full report](report/report.md) · [Research protocol](report/protocol.md) · [Sample flow](report/sample_flow.md) · [Data audit](report/data_audit.md)
 
 ## Results
 
-The market had the lowest prediction error on the 14 held-out events. Lower scores are better for both measures.
+All three forecasts cover the same 38 events. Lower scores indicate smaller prediction errors.
 
 | Forecast | Brier score | Log loss |
 |---|---:|---:|
-| Seven-day Yes price | 0.044491 | 0.166705 |
+| Seven days before the recorded announcement | 0.086291 | 0.276384 |
+| One day before the recorded announcement | 0.053092 | 0.175384 |
 | Fixed 50% | 0.250000 | 0.693147 |
-| Training Yes rate | 0.321799 | 0.848575 |
 
-The largest calibration gap was in the middle group. Its two events had a mean forecast of 70.75% and both resolved Yes, a gap of 29.25 percentage points.
+The [seven-day calibration table](report/main/calibration.csv) compares the average price in each probability range with the share of Yes outcomes. The diagonal represents perfect agreement. Group sizes range from 2 to 16, so individual outcomes can move the observed rates substantially.
 
-![Observed Yes frequency versus mean market price](report/main/calibration.svg)
+![Seven-day market probabilities and observed Yes frequencies](report/main/calibration.svg)
 
-[Scores](report/main/scores.csv) · [Calibration table](report/main/calibration.csv)
+[Scores](report/main/scores.csv) · [Bootstrap estimates](report/advanced/bin_bias_bootstrap.csv) · [Paired comparison](report/advanced/window_comparison.csv)
 
-## Reproduction
+## Sample and design
 
-Download the repository or clone it with Git. Open PowerShell in the project root, where `analyze.py` is located. These commands use Python 3.13 on Windows.
+The first six pages of closed events ordered by ID yielded 120 parent events scheduled to end in June 2026 UTC. The June filter applies to the parent event's scheduled end date. Actual announcements can fall outside June.
 
-**1. Create a virtual environment and install the recorded dependencies.**
+Screening and selecting one contract per eligible event yielded 59 candidates. After timing, price and evidence checks, 38 met the project's Grade A criteria. The [frozen snapshot](data/snapshot.csv) contains both prices, outcomes and evidence links.
+
+Each target is measured from the recorded public announcement. The analysis takes the latest available Yes quote at or before the target, allowing up to 48 hours of lookback. It evaluates existing prices directly across all 38 events. No model is fitted and no time split is used.
+
+## Reproduce the analysis
+
+Use the updated scripts from this revision. Open PowerShell in the repository root on Windows with Python 3.13 installed.
+
+### 1. Set up the environment
+
+Skip environment creation if the project already has a working Python 3.13 virtual environment.
 
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --timeout 120 --retries 10 -r requirements-lock.txt
 ```
 
-**2. Check the installation with the six practice events.**
+### 2. Verify the input
 
 ```powershell
-.\.venv\Scripts\python.exe analyze.py data/practice.csv 2026-07-01T00:00:00Z report/practice
+(Get-FileHash data/snapshot.csv -Algorithm SHA256).Hash
 ```
 
-Expected split: `train=2, test=3, between=1`.
+Expected SHA-256 for the exact CSV used here
 
-**3. Verify the frozen input.** Use `data/snapshot.csv` from the same project revision as the report. If it is missing, obtain the original frozen CSV from the project maintainer. The raw API downloads are unnecessary for scoring. A fresh API query may return different data.
+```text
+A4C6A60C2AFD3145AE99C11DDFB5FF4DA11A05DB17B4C333FB35BB6AAD26AC5E
+```
+
+If the hash differs, check the file revision, encoding and line endings before comparing results. The frozen CSV is sufficient for scoring. Raw API downloads are only needed to reconstruct the quotes.
+
+### 3. Run the scripts in order
 
 ```powershell
-Get-FileHash data/snapshot.csv -Algorithm SHA256
+.\.venv\Scripts\python.exe analyze.py
+.\.venv\Scripts\python.exe explore_advanced.py
+.\.venv\Scripts\python.exe compare_windows.py
 ```
 
-Expected SHA-256: `4F92781A110280B6336D510C222F54E5241EF1920D079981652BF984B9C7892F`.
+| Script | Expected output |
+|---|---|
+| `analyze.py` | Scores, calibration table and SVG chart in `report/main/` |
+| `explore_advanced.py` | Within-group bootstrap estimates in `report/advanced/bin_bias_bootstrap.csv` |
+| `compare_windows.py` | Paired prices in `data/window_demo.csv` and comparison and sensitivity tables in `report/advanced/` |
 
-**4. Reproduce the main analysis.** The cutoff file should contain `2026-06-15T00:00:00Z`.
+Check for 38 observations, 16 Yes outcomes and seven-day group counts of 16, 5, 2, 5 and 10 in ascending price order.
 
-```powershell
-$cutoff = (Get-Content report/cutoff.txt -Raw).Trim()
-.\.venv\Scripts\python.exe analyze.py data/snapshot.csv $cutoff report/main
-Get-ChildItem report/main
-```
+## Scope
 
-Expected split: `train=34, test=14, between=3`. Check for `scores.csv`, `calibration.csv` and `calibration.svg` in `report/main/`. The [full report](report/report.md) includes the optional bootstrap and one-day comparison.
-
-## Limitations
-
-Each group contains only two or three events. Related events may also respond to the same news. The results describe this sample and cannot establish a general pattern of miscalibration across Polymarket or other platforms.
-
-For 23 of 51 events, a settlement announcement served as a proxy for the first public result. A delay in settlement can shift the reference price later than intended. The remaining 28 events had separate public evidence for the announcement time.
+This is a small sample from one platform. Selection by event ID and availability of timestamp evidence may affect the results. Lower one-day error does not establish better calibration or a trading advantage.

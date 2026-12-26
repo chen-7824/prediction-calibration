@@ -1,94 +1,74 @@
-# Protocol（研究方案）
+# Research protocol
 
-## Day 2 研究规则
+## 1. Data source and scope
 
-- 平台：Polymarket，仅单一来源
-- 日期筛选依据：以 Polymarket 父事件的计划结束时间
-  （endDate）作为初筛依据。
-- 允许事件提前揭晓或延期揭晓，因此实际结果公开时间
-  （reveal_ts）和最终标签可得时间（label_known_ts）
-  可以位于初筛区间之外。
-- 类别：限定公开时点明确的事件（体育/选举/经济数据），表态类排除
-- 事件单位：一个父事件一个合约；多个候选时按 market_id 字典序取首个
-- reveal_ts 来源：官方发布 / 市场结算公告 / 权威媒体，逐行记录链接
-- label_known_ts 来源：通过 Polymarket Data API v2 获取合约结算信息，并通过 Polygon 区块链核验对应的最终结算事件。采用经核验的最终结算事件所在区块的 UTC 时间作为 label_known_ts，逐行记录交易链接。无法核验的记录暂不纳入正式分析。
-- 取价：揭晓前 7 天为目标时刻；接受目标时刻前 48 小时内的最近报价
-- 样本分界：训练标签早于分界，测试目标不早于分界，跨界样本剔除并计数
-- 抽查：家长至少核对 20% 的 reveal_ts
+The study covers 120 Polymarket parent events from the first six pages of the original JSON download. The date filter applies to each parent event’s scheduled end date, from 1 to 30 June 2026 inclusive (UTC). This sample covers only part of the market.
 
-## Day 3 数据冻结记录
+## 2. Contract selection
 
-- 数据文件为 `data/snapshot.csv`，含 51 条记录。
-- SHA-256 为 `4F92781A110280B6336D510C222F54E5241EF1920D079981652BF984B9C7892F`。
-- 分界时间（UTC）为 `2026-06-15T00:00:00Z`，与 `report/cutoff.txt` 保持一致，沿用手册的月中示例。
-- 报价容差沿用 Day 2 的 48 小时规则。取目标时刻前 48 小时至目标时刻之间最新的一条报价，含两端。
+Include settled Yes/No contracts on sports, elections and economic data releases. Exclude contracts that settle on whether someone makes a statement. Select one contract per parent event by sorting eligible market IDs as strings and taking the first. If that contract later fails a check, do not substitute another.
 
-### 样本漏斗（Sample Selection Funnel）
+### 2.1 Reproducing the selection
 
-本批按父事件 ID 升序取前 6 页，每页 20 个事件。120 个父事件共包含 2,378 个合约。以下按父事件计数。
+The [event screening log](event_screening.csv) records category decisions and reasons for exclusion. These judgments were compiled from existing candidate and audit records. Python applies them consistently to the original data.
 
-| 阶段 | 本步排除 | 剩余 |
-|---|---:|---:|
-| 原始父事件 | — | 120 |
-| 按类别筛选，每个入选父事件取一个合约 | 61 | 59 |
-| 成功获取历史价格 | 0 | 59 |
-| 目标窗口内有报价 | 4 | 55 |
-| 隔离存在疑点的记录，形成快照 | 4 | 51 |
-| 分析时排除跨界样本 | 3 | 48 |
+The [selection script](../rebuild_candidates.py) reads six JSON pages and performs the following checks.
 
-### 训练集与测试集划分
+1. Verify scheduled end dates and check for duplicate parent event IDs.
+2. List all contracts under each parent event.
+3. Keep closed, resolved contracts with exactly two outcomes, Yes and No.
+4. Apply the recorded category decisions.
+5. Select the first eligible market ID in lexicographic order for each parent.
+6. Match the Yes outcome to its token ID.
+7. Read each price history and check for duplicate timestamps.
 
-- 训练集：34 条，满足 `label_known_ts < cutoff`。
-- 测试集：14 条，满足 `target_ts >= cutoff`。
-- 跨界样本：3 条，保留在快照中，由分析程序排除。
+This process yields [59 candidates](step23_candidates.csv). Applying the [exclusion list](exclusions.csv) leaves 38 Grade A contracts.
 
-### 时间证据与数据局限性
+## 3. Verifying timestamps
 
-- 51 条记录中有 28 条采用独立外部来源。
-- 另外 23 条以市场结算公告时间作为结果公开时间的代理值，可能使目标报价时刻偏晚。
-- 结算日志已与接口时间核对，尚未逐条排查是否存在更早的有效结算事件。
+- ## 3. Timestamp Verification
 
-### 数据抽查
+- `reveal_ts` records a verifiable public announcement time
+  supported by official announcements, competition records
+  or reputable media reports.
+- When the exact announcement time is unavailable, the
+  original publication time of a credible report may be used.
+- The recorded timestamp may differ from the earliest
+  public disclosure. Any known discrepancy must be documented.
+- Market settlement timestamps must not be used as substitutes
+  for public announcement timestamps.
+- `label_known_ts` records the verified final on-chain
+  settlement time.
+- Supporting evidence must be retained for each record.
+- `label_known_ts` records the verified final on-chain settlement time.
+- Keep evidence links for each record.
 
-按 20% 的比例向上取整，需独立抽查至少 11 条记录的 `reveal_ts`，抽查结果另记。
+## 4. Evidence grades
 
+| Grade | Evidence | Decision |
+|---|---|---|
+| A | A credible source documents a specific public result time. | Include |
+| B | A result is documented, but the contract may have been decided earlier. | Exclude |
+| C | The public result time cannot be verified. | Exclude |
 
-## Step 6.3 环境复现验证（Reproducibility Check）
+## 5. Price selection
 
-### 1. 复现方法
+Set the main target seven days before the recorded announcement and the comparison target one day before it. For each target, use the latest Yes quote in the preceding 48 hours, including both endpoints. Never use a later quote. Paired comparisons require valid prices at both horizons.
 
-- 使用 requirements-lock.txt 锁定 Python 依赖及版本。
-- 创建独立的虚拟环境，重新安装所有依赖。
-- 使用相同的 analyze.py、snapshot.csv 和样本分界时间重新运行分析。
-- 使用 SHA256 比较原始分析结果与复现结果。
+## 6. Statistical analysis
 
-### 2. 哈希值比较
+Evaluate all eligible contracts together. No model is trained and no train/test split is used. Compare forecasts with a constant 50% benchmark using Brier score and log loss. Assess calibration in five equal-width probability groups.
 
-#### scores.csv
+Use 5,000 bootstrap resamples with random seed 2026. For the horizon comparison, keep each event’s two prices and outcome together during resampling. Check sensitivity by removing one event at a time.
 
-- 原始结果 SHA256：
-  ACBA830816FBDA170C9C9CC735FC9E46B927E9841E0A771E6809C3CE4590898B
-- 复现结果 SHA256：
-  ACBA830816FBDA170C9C9CC735FC9E46B927E9841E0A771E6809C3CE4590898B
-- 比较结果：一致（PASS）
+## 7. Audit requirements
 
-#### calibration.csv
+Independently check at least 20% of the public result times. Record all reasons for exclusion and preserve the raw data and change log. This is an exploratory retrospective study.
 
-- 原始结果 SHA256：
-  5E5F6E5EF39EDC70D72AC711E5163CD49E30B08AF4278F68223705F760B8D299
-- 复现结果 SHA256：
-  5E5F6E5EF39EDC70D72AC711E5163CD49E30B08AF4278F68223705F760B8D299
-- 比较结果：一致（PASS）
+## 8. Frozen dataset
 
-### 3. 复现结论
+The [frozen snapshot](../data/snapshot.csv) contains 38 Grade A contracts. Both horizons use the 48-hour lookback described above. All 38 contracts enter the analysis.
 
-两个输出文件的 SHA256 哈希值均完全一致，
-表明在相同输入数据、分析代码、依赖版本和参数下，
-本项目的本地分析结果可以成功复现。
+**SHA-256**
 
-### 4. 验收范围
-
-联网采集与本地重算分开验收。
-
-本次复现验证仅针对已冻结的 snapshot.csv 进行本地重算，
-不包含重新调用 Polymarket API 获取原始数据的过程。
+`A4C6A60C2AFD3145AE99C11DDFB5FF4DA11A05DB17B4C333FB35BB6AAD26AC5E`

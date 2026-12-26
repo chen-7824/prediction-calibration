@@ -1,19 +1,13 @@
-# Step 7.2 样本筛选流程（Sample Flow）
+# Sample selection
 
-| 阶段 | 数量 | 剔除原因 |
-|---|---|---|
-| 原始事件 | 120 | 共包含 2,378 个合约 |
-| 二元且已结算候选 | 2,355 | 排除 22 个未关闭合约及 1 个非 Yes/No 合约 |
-| 时间可核验 | 55 | 类别筛选后剩 2,013 个合约，按一事件一合约原则筛选后剩 59 个，再隔离 3 个揭晓时间存疑及 1 个条款冲突的合约 |
-| 有目标前报价 | 51 | 4 个合约在目标时刻前 48 小时内无有效报价 |
-| 去重后（一事件一合约） | 51 | 已在候选筛选阶段完成去重，复核后无重复记录 |
-| 训练 / 过渡 / 测试 | 34 / 3 / 14 | 3 条跨界记录保留在快照中，不参与训练或测试 |
-
-## 补充说明
-
-- 原始事件按父事件数量统计，其余筛选阶段按合约数量统计。
-- 时间可核验遵循 protocol.md 中规定的研究规则，允许使用市场结算公告时间作为代理值。
-- 最终 51 条样本中，28 条具有独立外部时间证据，23 条使用市场结算公告时间作为代理值。
-- 目标时刻为结果公开时间前 7 天，报价容差为 48 小时。
-- 训练集与测试集的分界时间为 2026-06-15T00:00:00Z。
-- 最终参与训练和测试的有效样本共 48 条。
+| Stage | Count | Selection rule or reason for exclusion |
+|---|---:|---|
+| Parent events | 120 | First six pages of the original download |
+| Contracts | 2,378 | All contracts across the 120 parent events |
+| Settled binary contracts | 2,355 | Excluded 22 open contracts and one contract without a Yes/No outcome pair |
+| Eligible categories | 2,013 | Excluded 342 contracts outside the selected categories |
+| One contract per parent event | 59 | Sorted eligible market IDs as strings and kept the first per parent |
+| Initial timing and rule checks | 55 | Excluded three contracts with uncertain timing and one with conflicting rules |
+| Valid seven-day quotes | 51 | Excluded four contracts without a qualifying quote |
+| Grade A evidence | 38 | Excluded seven Grade B and six Grade C contracts |
+| Final paired sample | 38 | All 38 contracts had valid quotes at both seven days and one day |
