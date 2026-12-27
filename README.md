@@ -84,5 +84,8 @@ The original API downloads are stored locally under `data/raw/` and excluded fro
 
 The sample covers one platform and a limited set of events. Related outcomes may reflect the same news. A recorded announcement can also follow the first public disclosure.
 
-For market 525570, the winner is known, but the exact time Scottie Scheffler was eliminated remains uncertain. Excluding this contract leaves 37 observations. The one-day Brier score remains lower (0.054521 versus 0.087054 at seven days).
+Some recorded announcement times may differ from the
+earliest public disclosure. Sensitivity checks showed
+that removing individual observations did not change
+the ranking of the two forecast horizons.
 
